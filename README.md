@@ -43,6 +43,12 @@ The game runs on its own. Online play needs the small Cloudflare Worker in `room
 
 The game was directed and play-tested by nadevrix. The code, the modelling scripts and the texts were written with Claude (Claude Code). There are no AI-generated images, music or voices in the game: photos, music and sounds are CC0 works by the people listed in [`art/CREDITS.md`](art/CREDITS.md).
 
+## Privacy and rights
+
+- The game has no accounts, no ads and no tracking. Your look, your language and your best times are saved only in your own browser.
+- No blood and no gore: everybody in it is made of yarn.
+- © 2026 nadevrix. You are welcome to read the code; ask before you reuse it, the characters or the name. The photos, music and sounds are CC0 and free for everybody.
+
 ## En español
 
 **[Juégalo gratis en itch.io](https://nadevrix.itch.io/yarnvasion)**, en el celular o la computadora, sin instalar nada.
@@ -52,3 +58,5 @@ Unos aliens de lana del planeta Purl te abdujeron. Cada diez segundos cambian la
 **Arrastra** para correr y **toca** para saltar. En teclado: flechas o WASD, y espacio. El juego se puede poner en español con el botón **ES**.
 
 Para probarlo: `npm install` y `npm run dev`. Fotos, música y sonidos son CC0; los autores están en [`art/CREDITS.md`](art/CREDITS.md). El código, los guiones de modelado y los textos se escribieron con Claude, con la dirección y las pruebas de nadevrix.
+
+El juego no pide cuenta, no tiene anuncios ni rastrea a nadie: tu ropa, el idioma y tus récords se guardan solo en tu navegador. © 2026 nadevrix: el código se puede leer; para reutilizarlo, o usar los personajes o el nombre, hay que pedir permiso.
