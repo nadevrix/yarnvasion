@@ -1,0 +1,76 @@
+/* Everything on screen is a real object, modelled and photographed under one lamp by art/interface.py: painted plates, sewing buttons, wool, card and their notebook.
+   Plates, card and paper are cut in nine, so the corners with their screws and stitches never stretch. */
+:root { --ink:#15191c; --yellow:#f2bd2c;
+  --red:url(./pieces/red.webp) 62 fill/1.3em/.375em; --blue:url(./pieces/blue.webp) 62 fill/1.3em/.375em; --green:url(./pieces/green.webp) 59 fill/1.1em/.33em; --slate:url(./pieces/slate.webp) 59 fill/1em/.3em;
+  --key:url(./pieces/key.webp) 48 fill/.66em/.2em; --tag:url(./pieces/tag.webp) 49 fill/1.3em/.42em; --label:url(./pieces/label.webp) 40 60 40 60 fill/.9em 1.35em/.28em .4em; --card:url(./pieces/card.webp) 52 fill/1.65em/.67em; --page:url(./pieces/page.webp) 96 53 72 fill/3.3em 1.84em 2.5em/1.48em .83em 1.48em }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none }
+html,body { height:100%; overflow:hidden; background:#1b2023; font-family:Rubik,system-ui,sans-serif; font-weight:600; color:var(--ink); overscroll-behavior:none; touch-action:none }
+#game { position:relative; height:100dvh; width:min(100vw,62dvh); margin:0 auto; overflow:hidden; container-type:size }
+#view { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none }
+#ui { position:absolute; inset:0; pointer-events:none; font-size:clamp(11px,min(4cqw,2.26cqh),20px) }
+#ui>section,#ui>div,#jump { display:none }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; pointer-events:auto; touch-action:manipulation }
+button:focus-visible { outline:3px solid var(--yellow); outline-offset:3px }
+h1,h2,.big b,#card b,.chip b,#jump { font-family:Bungee,Rubik,sans-serif; font-weight:400 }
+
+#sound,#lang { position:absolute; top:max(.7em,env(safe-area-inset-top)); width:2.7em; height:2.7em; border:0 solid; border-image:var(--key); color:#f4efe2; z-index:5 } #sound { right:.7em; padding:.62em } #lang { left:.7em }
+#sound svg { display:block; width:100%; height:100%; fill:currentColor; stroke:currentColor; stroke-width:2.2; stroke-linejoin:miter } #sound path.w,#sound path.x { fill:none } #sound .x,#sound.off .w { display:none } #sound.off .x { display:block }
+[data-screen=play] #sound { top:calc(max(.7em,env(safe-area-inset-top)) + 3.2em); font-size:.82em }
+
+[data-screen=play] #hud { display:flex; position:absolute; inset:max(.55em,env(safe-area-inset-top)) .6em auto; justify-content:space-between; align-items:flex-start }
+.chip,#card b,.how,.plain { border:0 solid; border-image:var(--slate); color:#f4efe2; text-shadow:0 .08em .1em #000c }
+.chip { padding:.42em 1.2em; min-width:6.4em; text-align:center } .chip b { color:#ffd23f; font-size:1.2em; line-height:1 }
+@keyframes pop { 30% { transform:scale(1.2) } }
+[data-screen=play] #card { display:block; position:absolute; left:50%; top:34%; width:max-content; max-width:94%; text-align:center; transform:translateX(-50%); opacity:0 }
+#card b { display:block; font-size:2.2em; line-height:1; border-image-width:.62em; border-image-outset:.19em; padding:.26em .62em .3em } .name { border:0 solid; border-image:var(--tag) } #card span,#menu header p { border:0 solid; border-image:var(--label); color:#fbf1dc; text-shadow:0 .07em .05em #4d070dcc } #card span { display:inline-block; padding:.5em 1.5em; margin-top:.15em }
+#card.go { animation:card 1.9s both } @keyframes card { 0% { opacity:0; transform:translate(-50%,-1.4em) } 7%,82% { opacity:1; transform:translate(-50%,0) } 100% { opacity:0; transform:translate(-50%,.6em) } }
+:is([data-screen=play],[data-screen=lobby]) #jump { display:block; position:absolute; right:1.2em; bottom:max(2.2em,env(safe-area-inset-bottom)); width:7.6em; height:7.6em; border-radius:50%; background:url(./pieces/jump.webp) center/contain no-repeat; color:#fff; text-shadow:0 .09em .06em #5c0a10; font-size:1em; margin:-.3em -.5em } #jump:active { transform:scale(.965); filter:brightness(.86) }
+#ui>#stick { position:absolute; left:0; top:0; width:0; height:0 } #stick::before { content:""; position:absolute; inset:-64px; background:url(./pieces/hoop.webp) center/contain no-repeat } #stick i { position:absolute; left:-27px; top:-27px; width:54px; height:54px; background:url(./pieces/knob.webp) center/contain no-repeat } #ui:not([data-screen=play]) #stick { display:none!important }
+
+[data-screen=menu] #menu { display:flex; flex-direction:column; position:absolute; inset:0; padding:max(.8em,env(safe-area-inset-top)) .8em max(.8em,env(safe-area-inset-bottom)) }
+/* When you drop into the room the panels wait outside and slide in as you land. */
+#menu>* { transition:transform .42s cubic-bezier(.2,.9,.3,1.12) } #menu.arrive>* { transition:none; transform:translateY(115vh) } #menu.arrive>header { transform:translateY(-130%) }
+/* One sign: the slogan and two small plates sit on its free top strip, over the corner bolts. */
+#menu header { position:relative; text-align:center } h1 { line-height:0 } h1 img { height:auto; width:calc(100% + .9em); margin:-.42em -.45em -.3em } [data-screen=menu] :is(#sound,#lang) { top:max(.55em,calc(env(safe-area-inset-top) - .25em)) } [data-screen=menu] #sound { right:.55em } [data-screen=menu] #lang { left:.55em } [data-screen=menu] :is(#sound,#lang) { width:2.4em; height:2.4em } [data-screen=menu] #sound { padding:.5em } [data-screen=menu] :is(#sound,#lang)::after { content:""; position:absolute; inset:-.45em }
+#menu header p { position:absolute; left:50%; top:21%; transform:translate(-50%,-50%); padding:.42em 1.35em; font-size:.84em; line-height:1.2; white-space:nowrap }
+.wardrobe { margin-top:auto; padding:1.05em 1em .95em; border:0 solid; border-image:var(--card) }
+.picks { display:grid; grid-template-columns:repeat(4,1fr) } .types { grid-template-columns:repeat(3,1fr); margin:0 -.55em .5em } .pick { display:grid; grid-template-columns:repeat(3,auto); justify-content:center; align-items:center; gap:.12em .06em } .pick em { grid-column:1/-1; font-style:normal; text-align:center; line-height:1.15 } .pick .tint:nth-child(2) { grid-column:1/-1; justify-self:center }
+.pick [data-d] { position:relative; width:1.95em; height:1.95em; padding:0; font-size:1em; color:#0000; background:url(./pieces/arrow.webp) center/contain no-repeat } .pick [data-d]::after { content:""; position:absolute; inset:-.55em -.05em -.55em -.3em } .pick [data-d="1"] { transform:scaleX(-1) } .pick button:active { filter:brightness(.8) }
+/* Knitted squares, dyed with the colour of the element. */
+.tint,li u { position:relative; flex:none; padding:0; filter:drop-shadow(0 .07em .06em #0009) } .tint::before,li u::before { content:""; position:absolute; inset:0; background:url(./pieces/swatch.webp) center/100% 100% var(--c); background-blend-mode:multiply; -webkit-mask:url(./pieces/swatch.webp) center/100% 100%; mask:url(./pieces/swatch.webp) center/100% 100% }
+/* The ball of yarn: a button that rolls to the next colour. */
+.tint { width:2.85em; height:2.85em; filter:drop-shadow(0 .16em .12em #000a) } .pick:nth-child(3n+2) .tint { rotate:-38deg } .pick:nth-child(3n) .tint { rotate:24deg } .tint::before { background-image:url(./pieces/ball.webp); -webkit-mask-image:url(./pieces/ball.webp); mask-image:url(./pieces/ball.webp) }
+.go { display:grid; grid-template-columns:1fr 1fr; gap:.75em; margin-top:.95em } .big { padding:.78em .5em .84em; color:#fbf6e9; text-align:center; text-shadow:0 .08em .06em #000b; border:0 solid } .big b { display:block; font-size:1.4em; line-height:1.1 } .big span { font-size:.8em } .big.a { border-image:var(--red) } .big.b { border-image:var(--blue) } .big.c { border-image:var(--green) } .big:active,.plain:active { transform:translateY(.12em) scale(.985); filter:brightness(.88) }
+.how { text-align:center; margin:1.1em auto 0; font-size:.86em; padding:.42em 1.5em }
+
+[data-screen=end] #end { display:block; position:absolute; inset:auto .7em max(.9em,env(safe-area-inset-bottom)) }
+/* The results are a page of their notebook, with a red margin and the rubber stamp of the laboratory. */
+.sheet { position:relative; isolation:isolate; padding:2em 1em 1.2em; border:0 solid; border-image:var(--page); animation:rise .35s cubic-bezier(.2,.9,.3,1) both } @keyframes rise { from { transform:translateY(40%); opacity:0 } }
+.sheet::before { content:""; position:absolute; z-index:-1; inset:1.7em 0 .3em; background:linear-gradient(90deg,#0000 2.7em,#c8323a80 2.7em 2.78em,#0000 2.78em); mix-blend-mode:multiply }
+.stamp { position:absolute; z-index:-1; right:-.5em; top:1.5em; width:5.7em; mix-blend-mode:multiply } #online .stamp { top:.95em; width:4.6em } #end .stamp { animation:stamp .16s .5s cubic-bezier(.6,0,1,.6) backwards } @keyframes stamp { from { transform:scale(2.1) rotate(9deg); opacity:0 } } .leaf .stamp { animation:none!important }
+.sheet small { display:block; text-align:center; font:700 .62em/1 Rubik,sans-serif; letter-spacing:.32em; text-indent:.32em; opacity:.62; margin-bottom:.7em }
+.sheet h2 { font-size:1.5em; line-height:1; text-align:center } .sheet p { text-align:center; margin-top:.35em } :is(mark,li.me) { --m:#ffdc4a; color:var(--ink); background:linear-gradient(92deg,#0000,var(--m) 1.2% 28%,#ffd02fd9 46%,var(--m) 71% 98.5%,#0000); border-radius:.5em .2em .7em .3em/.35em .8em .3em .9em } mark { padding:.05em .6em }
+#end small { margin-right:5.6em } #end h2 { margin-right:2.3em } #end p { margin-right:3.5em }   /* clear of the stamp */
+/* The turning page is only paper: the rings stay where they are. */
+.leaf { position:absolute; inset:0; z-index:2; transform-origin:50% 1.4em; clip-path:inset(1.3em -1em -.6em -1em); animation:none; pointer-events:none!important }
+.turn { display:block; width:2.6em; height:2.6em; margin:.25em .3em -.5em auto; padding:0; color:#0000; background:url(./pieces/arrow.webp) center/contain no-repeat; transform:rotate(-90deg); pointer-events:auto } .last .turn { transform:rotate(90deg) } .turn:active { filter:brightness(.8) }
+.sheet h3 { font:700 .72em/1 Rubik,sans-serif; letter-spacing:.14em; text-transform:uppercase; margin:1em 0 .5em; padding-left:3.9em; opacity:.7 } li.none { opacity:.38 } li.none u { visibility:hidden }
+ol { list-style:none; padding:0; margin:0; max-height:29cqh; overflow:auto; touch-action:pan-y; pointer-events:auto } li { display:flex; align-items:center; gap:.55em; padding:.26em .6em; font-size:.94em; border-top:1px solid #3f76b466 } li i { font-style:normal; width:1.5em; text-align:right } li u { width:1.3em; height:1.3em; margin:-.1em 0 } li b { flex:1; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis } li span { font-variant-numeric:tabular-nums }
+@media (prefers-reduced-motion:reduce) { *,::before { animation-duration:.01s!important } #card.go { animation-duration:1.9s!important } }
+
+/* Online: the same notebook page, a waiting room and names over heads. */
+#menu .big.c { grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:.7em; padding:.6em 1em .66em }
+[data-screen=online] #online { display:block; position:absolute; inset:auto .7em max(.9em,env(safe-area-inset-bottom)) } [data-screen=online] #ui, #online .sheet { pointer-events:auto }
+.name { display:flex; align-items:center; gap:.5em; margin:.9em .3em .2em; padding:.3em 1.4em } .name em { font-style:normal; font-size:.8em; opacity:.7 } .name b { flex:1; text-align:center; font-size:1.12em }
+#roll { width:2.3em; height:2.3em; padding:.32em; border:0 solid; border-image:var(--key) } #roll svg { display:block; width:100%; height:100% } #roll rect { fill:#f3eee3 } #roll circle { fill:var(--ink) }
+.wide { display:block; width:100%; margin-top:.7em } .code { display:grid; grid-template-rows:1fr 1fr; gap:.4em; margin:0 } .code .big { padding:.3em } .code input { font:400 1.15em Bungee,sans-serif; width:100%; min-width:0; text-align:center; letter-spacing:.2em; text-indent:.2em; border:.12em solid #15191cb0; border-radius:.3em .15em .35em .2em/.2em .4em .2em .35em; background:#fffaf0a0; color:var(--ink); pointer-events:auto; user-select:text; -webkit-user-select:text } .code input::placeholder { color:#15191c66 } .code input:focus-visible { outline:3px solid var(--yellow) }
+.sheet .note { min-height:1.3em; font-size:.86em; color:#a3211c } .busy .note { color:var(--ink) } .busy button:not(.plain) { opacity:.55; pointer-events:none } #online ol { max-height:24cqh } #online h3 { margin-top:.5em }
+.plain { display:block; margin:.9em auto 0; padding:.5em 1.7em }
+:is([data-screen=lobby],[data-screen=watch]) #lobby { display:block; position:absolute; inset:max(.55em,env(safe-area-inset-top)) .6em max(1.7em,env(safe-area-inset-bottom)) } #lobby .top { display:flex; justify-content:space-between; padding-right:3.1em } #lobby .code { display:block } #lobby .code b { font-size:1.5em; letter-spacing:.12em } #lobby .how { width:max-content; max-width:100%; margin-top:.7em }
+#lobby .acts { position:absolute; left:.6em; bottom:0; display:grid; gap:.7em; justify-items:start } #lobby .acts .big { padding:.72em 1.6em .78em; pointer-events:auto } #lobby .plain { margin:0 }
+[data-screen=watch] #hud { display:flex; position:absolute; inset:max(.55em,env(safe-area-inset-top)) .6em auto; justify-content:space-between; align-items:flex-start } [data-screen=watch] #lobby .how { position:absolute; left:0; right:0; bottom:5.2em; margin:0 auto } #lobby .go { position:absolute; left:.2em; right:.2em; bottom:0; margin:0 } #lobby .go .big { padding:.72em .4em .78em; pointer-events:auto } #lobby .go .big b { font-size:1.15em } #lobby .one { grid-template-columns:11em; justify-content:center } [data-screen=watch] #sound { top:calc(max(.7em,env(safe-area-inset-top)) + 3.2em); font-size:.82em }
+#ui>#tags { display:none; position:absolute; inset:0; overflow:hidden } :is([data-screen=lobby],[data-screen=watch],[data-screen=play])>#tags { display:block!important } #tags span { position:absolute; left:0; top:0; white-space:nowrap; font-size:.8em; color:#f4efe2; padding:.2em .7em; border:0 solid; border-image:var(--key); will-change:transform; transition:opacity .2s } #tags .lost { opacity:0 }
+
+/* Results: somebody is already waiting in the room */
+.go .call { animation:call 1.1s ease-in-out infinite alternate } .go .call span { display:block; font-size:.62em }
+@keyframes call { to { transform:translateY(-.12em) scale(1.03) } }
