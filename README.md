@@ -4,7 +4,7 @@
 
 **[Play it free in your browser on itch.io](https://nadevrix.itch.io/yarnvasion)**, on a phone or a computer. Nothing to install.
 
-**[Watch the trailer](https://youtu.be/m3__eA0XgU8)** (one minute).
+**[Watch the trailer](https://youtu.be/K6c0LMIa_-o)** (one minute).
 
 Knitted aliens from planet Purl have abducted you. Every ten seconds they switch the simulation, and the floor, the danger and the way to survive change with it. The last Humyarn standing goes home.
 
@@ -56,7 +56,7 @@ The game was directed and play-tested by nadevrix. The code, the modelling scrip
 
 **[Juégalo gratis en itch.io](https://nadevrix.itch.io/yarnvasion)**, en el celular o la computadora, sin instalar nada.
 
-**[Mira el tráiler](https://youtu.be/m3__eA0XgU8)** (un minuto).
+**[Mira el tráiler](https://youtu.be/K6c0LMIa_-o)** (un minuto).
 
 Unos aliens de lana del planeta Purl te abdujeron. Cada diez segundos cambian la simulación, y con ella el piso, el peligro y la forma de sobrevivir. El último Humyarn en pie vuelve a casa.
 
