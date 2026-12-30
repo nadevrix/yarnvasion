@@ -1,5 +1,9 @@
 # YARNVASION
 
+[![Two knitted aliens open a portal under a knitted boy](docs/cover.jpg)](https://nadevrix.itch.io/yarnvasion)
+
+**[Play it free in your browser on itch.io](https://nadevrix.itch.io/yarnvasion)**, on a phone or a computer. Nothing to install.
+
 Knitted aliens from planet Purl have abducted you. Every ten seconds they switch the simulation, and the floor, the danger and the way to survive change with it. The last Humyarn standing goes home.
 
 Portrait, 720 × 1280, touch or keyboard, in the browser.
@@ -13,6 +17,8 @@ Portrait, 720 × 1280, touch or keyboard, in the browser.
 - **Online** (only when a room server is set up): quick match with real people, or a private room with a code. Bots fill the empty places.
 
 Six tests in random order, harder every three: hot tiles, laser lab, bad ice, last slice, big fan and loose raft.
+
+![The six tests: loose raft, laser lab, bad ice, last slice, hot tiles and big fan](docs/tests.jpg)
 
 ## Run it
 
@@ -38,6 +44,8 @@ The game runs on its own. Online play needs the small Cloudflare Worker in `room
 The game was directed and play-tested by nadevrix. The code, the modelling scripts and the texts were written with Claude (Claude Code). There are no AI-generated images, music or voices in the game: photos, music and sounds are CC0 works by the people listed in [`art/CREDITS.md`](art/CREDITS.md).
 
 ## En español
+
+**[Juégalo gratis en itch.io](https://nadevrix.itch.io/yarnvasion)**, en el celular o la computadora, sin instalar nada.
 
 Unos aliens de lana del planeta Purl te abdujeron. Cada diez segundos cambian la simulación, y con ella el piso, el peligro y la forma de sobrevivir. El último Humyarn en pie vuelve a casa.
 
