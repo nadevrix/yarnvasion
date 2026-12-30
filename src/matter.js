@@ -29,17 +29,17 @@ T.ShaderChunk.colorspace_pars_fragment += `
 uniform vec4 uTone; uniform vec3 uView; vec4 tint4; bool outside=false;
 vec3 developed(vec3 c){
   if(!outside) tint4=uTone; float l=dot(c,vec3(.30,.59,.11)); c=mix(c,l*tint4.rgb,tint4.a);
-  c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.55); c*=mix(tint4.rgb,vec3(1.),smoothstep(.0,.55,l))*.5+.5;
-  vec2 q=gl_FragCoord.xy/uView.xy-vec2(.5,.54); q.x*=.92; c*=1.-.62*smoothstep(.10,.44,dot(q,q));
-  float n=fract(sin(dot(floor(gl_FragCoord.xy*.7)+uView.z,vec2(12.9898,78.233)))*43758.5453); return c+(n-.5)*.055*(1.-.6*l);
+  c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.47); c*=mix(tint4.rgb,vec3(1.),smoothstep(.0,.55,l))*.5+.5; c=max(vec3(0.),mix(vec3(dot(c,vec3(.30,.59,.11))),c,1.12));
+  vec2 q=gl_FragCoord.xy/uView.xy-vec2(.5,.54); q.x*=.92; c*=1.-.46*smoothstep(.10,.44,dot(q,q));
+  float n=fract(sin(dot(floor(gl_FragCoord.xy*.7)+uView.z,vec2(12.9898,78.233)))*43758.5453); return c+(n-.5)*.042*(1.-.6*l);
 }`
 T.ShaderChunk.colorspace_fragment += '\n#ifdef FILM\n gl_FragColor.rgb=developed(gl_FragColor.rgb);\n#endif\n'
 
 /** The photos travel as one tall picture and become one layered texture. */
 export async function loadMaterials(url) {
-  const img = await createImageBitmap(await (await fetch(url)).blob()), size = img.width, n = img.height / size
-  const cv = document.createElement('canvas'); cv.width = size; cv.height = img.height
-  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); img.close()
+  const img = await createImageBitmap(await (await fetch(url)).blob()), G = 16, cell = img.width, size = cell - 2 * G, n = img.height / cell   // each photo comes with a margin
+  const cv = document.createElement('canvas'); cv.width = size; cv.height = size * n
+  const g = cv.getContext('2d', { willReadFrequently: true }); for (let i = 0; i < n; i++) g.drawImage(img, G, i * cell + G, size, size, 0, i * size, size, size); img.close()
   const tex = new T.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, size, size * n).data.buffer), size, size, n)
   Object.assign(tex, { colorSpace: T.SRGBColorSpace, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true })
   tex.onUpdate = () => { tex.image.data = tex.onUpdate = null }   // once the graphics card has them, 27 MB of copy are of no use. If it ever loses them, main.js asks for them again
@@ -256,6 +256,35 @@ function sailGeo() {
   return shaped(pos, idx)
 }
 function shaped(pos, idx) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }
+/** A round railway, 1 metre of radius = 1: first the bed with its sleepers, then the two rails. Drawn at real size around the platform. */
+const TRACK = [4.30, 4.56]
+const bedGeo = () => { const parts = [new T.LatheGeometry([[4.02, -0.20], [4.68, -0.20], [4.68, -0.20], [4.70, -0.18], [4.70, -0.12], [4.70, -0.12], [4.68, -0.10], [4.02, -0.10]].map(([x, y]) => new T.Vector2(x, y)), 72)]; for (let i = 0; i < 64; i++) parts.push(new T.BoxGeometry(0.50, 0.05, 0.13).translate(4.43, -0.08, 0).rotateY(i / 64 * Math.PI * 2)); return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g })) }
+const railGeo = () => { const parts = TRACK.map((r) => new T.LatheGeometry([[r - 0.034, -0.10], [r - 0.034, -0.10], [r - 0.034, 0.005], [r - 0.020, 0.012], [r + 0.020, 0.012], [r + 0.034, 0.005], [r + 0.034, -0.10], [r + 0.034, -0.10]].map(([x, y]) => new T.Vector2(x, y)), 72)); return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g })) }
+
+/** The side of a volcano, 1 wide and 1 high: a is the way round, v goes from the foot (0) to the rim (1). Steep on top, spread out below, with gullies the rain has cut. The rim is broken at the front, where the lava comes out. */
+const slope = (a, v, out = 0) => {
+  const front = Math.exp(-((Math.sin((a - Math.PI / 2) / 2) * 2) ** 2) * 9), bend = a + 0.22 * Math.sin(v * 5 + a), low = 1 - v
+  const cut = 0.55 * Math.abs(Math.sin(bend * 3.5 + 0.6)) + 0.30 * Math.abs(Math.sin(bend * 6 + 2 + v * 1.5)) + 0.15 * Math.sin(bend * 11 + v * 9), r = (0.135 + 0.365 * Math.pow(low, 1.55)) * (0.86 + 0.26 * cut * Math.min(1, low * 4 + 0.15)) * (1 + 0.04 * Math.sin(v * 21 + 3 * a)) + out
+  return [r * Math.cos(a), -0.5 + v * (0.95 + 0.018 * Math.sin(2 * a + 1) + 0.016 * Math.sin(5 * a) + 0.012 * Math.sin(9 * a + 2) - 0.10 * front * v ** 8) + out * 0.5, r * Math.sin(a)]
+}
+function peakGeo() {
+  const pos = [], idx = [], N = 40, rows = [0, 0.06, 0.14, 0.23, 0.33, 0.43, 0.53, 0.63, 0.73, 0.82, 0.90, 0.96, 1]
+  for (const v of rows) for (let i = 0; i < N; i++) pos.push(...slope(i / N * Math.PI * 2, v))
+  for (const [k, d] of [[0.84, 0.015], [0.70, 0.15]]) for (let i = 0; i < N; i++) { const [x, y, z] = slope(i / N * Math.PI * 2, 1); pos.push(x * k, y - d, z * k) }
+  for (let j = 0; j < rows.length + 1; j++) for (let i = 0; i < N; i++) { const c = j * N + i, d = j * N + (i + 1) % N; idx.push(c, c + N, d, d, c + N, d + N) }
+  return shaped(pos, idx)
+}
+/** What is molten in it: the lake inside the crater and three streams that follow the gullies down, thinner and thinner. */
+function flowGeo() {
+  const pos = [0, 0.375, 0], idx = [], N = 20
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; pos.push(0.112 * Math.cos(a), 0.37, 0.112 * Math.sin(a)); idx.push(0, 1 + (i + 1) % N, 1 + i) }
+  for (const [a0, turn, from, to, wide] of [[1.57, 0.30, 1.0, 0, 0.056], [1.66, 0.85, 0.80, 0.06, 0.030], [1.46, -0.80, 0.70, 0.0, 0.034]]) {
+    const at = pos.length / 3, L = 18, W = 4
+    for (let i = 0; i <= L; i++) for (let j = 0; j <= W; j++) { const u = i / L, v = from + (to - from) * u, k = j / W * 2 - 1, r = 0.135 + 0.365 * Math.pow(1 - v, 1.55), w = wide * (0.75 + 0.9 * u + 0.35 * Math.sin(u * 13 + a0 * 9)); pos.push(...slope(a0 + turn * u * (0.6 + 0.4 * u) + 0.07 * Math.sin(u * 9 + a0 * 5) + k * w / r * 0.5, v, 0.010 * (1 - k * k * 1.5))) }
+    for (let i = 0; i < L; i++) for (let j = 0; j < W; j++) { const c = at + i * (W + 1) + j, d = c + W + 1; idx.push(c, c + 1, d, d, c + 1, d + 1) }
+  }
+  return shaped(pos, idx)
+}
 export class Shapes {
   constructor(scene) {
     this.pools = [
@@ -264,6 +293,8 @@ export class Shapes {
       (this.tubes = new Pool(scene, tubeGeo(), 'shape', 16)), (this.slices = new Pool(scene, sliceGeo(), 'shape', 8)), (this.skeins = new Pool(scene, skeinGeo(), 'shape', 10)),
       (this.studs = new Pool(scene, new T.SphereGeometry(0.5, 10, 6), 'shape', 90)), (this.coats = new Pool(scene, coatGeo(), 'shape', 16)), (this.crosses = new Pool(scene, crossGeo(), 'shape', 16)),
       (this.hulls = new Pool(scene, hullGeo(), 'shape', 6)), (this.sails = new Pool(scene, sailGeo(), 'shape', 12)),
+      (this.beds = new Pool(scene, bedGeo(), 'shape', 1)), (this.rails = new Pool(scene, railGeo(), 'shape', 1)),
+      (this.peaks = new Pool(scene, peakGeo(), 'shape', 12)), (this.flows = new Pool(scene, flowGeo(), 'shape', 12, false)),
       (this.beams = new Pool(scene, boxGeo(), 'glow', 90, false)),
     ]
     for (const p of [this.skeins, this.studs, this.coats, this.crosses]) p.mesh.castShadow = false
@@ -292,6 +323,15 @@ export class Shapes {
     this.use('steel'); for (const k of [-0.29, 0.29]) { M.compose(P.set(k * h, 0, 0).applyQuaternion(Q).add(V.set(x, y, z)), SPIN.copy(Q).multiply(LAID), S.set(w * 0.965, h * 0.07, w * 0.965)); this.drums.put(M.premultiply(this.root), '#8f999d', this.brush) }
   }
   rock(x, y, z, w, h, d, color, ry = 0, rz = 0) { this.round(this.rocks, x, y, z, w, h, d, color, 1, ry, 0, rz) }
+  /** The railway around the laser platform, and a cart on it that carries something at height y. It stands on the x axis: turn the origin to move it. */
+  track(bed, rail) { this.use('sheet', 1); this.round(this.beds, 0, 0, 0, 1, 1, 1, bed, 1, 0, 0, 0); this.use('sheet', 4, 1, 2); this.round(this.rails, 0, 0, 0, 1, 1, 1, rail, 1, 0, 0, 0) }
+  cart(y, roll, body, post) {
+    this.use('steel', 3); for (const r of TRACK) for (const z of [-0.20, 0.20]) this.drum(r, 0.09, z, 0.16, 0.075, 0.16, '#2f363a', 1, 0, Math.PI / 2, roll)
+    this.use('sheet', 2); this.block(4.43, 0.19, 0, 0.46, 0.15, 0.62, body); this.use('steel'); for (const z of [-0.22, 0.22]) for (const r of TRACK) this.stud(r, 0.27, z, 0.08, 0.06, 0.08, '#dfe6e8')
+    this.use('sheet', 6); this.block(4.46, (y + 0.24) / 2, 0, 0.13, y - 0.10, 0.20, post); if (y > 1) for (const k of [-1, 1]) this.block(4.46, 0.56, k * 0.15, 0.09, 0.72, 0.08, post, 1, 0, -k * 0.40)
+  }
+  /** A volcano standing on y. hot: the colour of its lava, if it is awake. */
+  volcano(x, y, z, w, h, color, ry = 0, hot = null) { this.round(this.peaks, x, y + h / 2, z, w, h, w, color, 1, ry, 0, 0); if (hot) { this.use('lava', x, z, 1.5); this.round(this.flows, x, y + h / 2, z, w, h, w, hot, 1, ry, 0, 0) } }
   /** A little sailing boat, k times its size, all in one piece: whatever the sea does to the hull, the mast and the sail do too. wind: 0..1 fills the sail. */
   boat(x, y, z, k, ry, pitch, roll, wind, hull, cloth, flag, seed = 0) {
     this.place(x, y, z, ry, roll, pitch)

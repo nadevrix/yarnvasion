@@ -235,7 +235,7 @@ export async function loadCrowd(scene, max = 24) {
       if (hat === 'cone') put('hat_stripe', '#f3efe6', 'plain', 1, MOVE)
       if (hat === 'crown') put('hat_gems', '#c9283a', 'plain', 1, MOVE)
       if (hat === 'box') put('hat_tape', look.hatColor, 'plain', 1, MOVE)   // cardboard stays cardboard: its colour goes on the tape
-      if (hat === 'spinner') put('hat_blades', '#f0c53a', 'plain', 1, swing('head', 1.7, 0, 0, time * 5 + (o.stride || 0) * 2.2, hop))
+      if (hat === 'spinner') put('hat_blades', '#f0c53a', 'plain', 1, swing('head', 1.7, 0, 0, time * 0.9 + (o.stride || 0) * 0.5, hop))   // slow on purpose: two equal blades that turn fast look as if they stuttered
     }
     if (look.wear && look.wear !== 'none' && look.wear !== 'skirt') put('wear_' + look.wear, look.wearColor, undefined, 1, look.wear === 'cape' ? swing('chest', 1.03, -0.14, pace * 0.75 * (1 - air) + air * 0.9 + 0.05 * Math.sin(time * 9 + (o.seed || 0)) * (0.4 + pace), 0) : look.wear === 'pack' ? swing('chest', 1.0, -0.17, 0.05 * pace * Math.abs(Math.sin(o.stride || 0)) + hop * 1.2) : null)
   }

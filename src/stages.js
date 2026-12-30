@@ -93,7 +93,7 @@ function crumble(level, r) {
 
 // 2. LAB — a turret sweeps the platform. Red beams run low: jump them. Yellow beams run high: stay down. It speeds up, slows down, stops and turns back.
 function sweeper(level, r) {
-  const R = 4.05, LOW = 0.36, HIGH = 1.98, REST = 0.55, on = 1.0, dir = r.sign(), a0 = r() * 6.28, arms = level < 2 ? 2 : level < 6 ? 3 : 4, tall = level === 1 || level > 2
+  const R = 4.05, TOWER = 1.05, LOW = 0.36, HIGH = 1.98, REST = 0.55, on = 1.0, dir = r.sign(), a0 = r() * 6.28, arms = level < 2 ? 2 : level < 6 ? 3 : 4, tall = level === 1 || level > 2
   const w = [1.2, 1.3, 1.1, 1.1, 1.2, 1.3][level] ?? 1.05 + (level - 6) * 0.14, wave = w * Math.min(0.26, 0.16 + level * 0.03), ph = r() * 6
   const cuts = level < 2 ? [r.range(3.8, 6.4)] : [r.range(3.2, 4.4), r.range(6.4, 7.8)]
   const run = (t) => w * (t + 0.018 * t * t) + wave * Math.sin(t * 2.1 + ph)
@@ -104,9 +104,12 @@ function sweeper(level, r) {
   return {
     ...base, id: 'sweeper', biome: 'lab', fit: { x: 2.7, z: 2.7 },
     floor: (x, z) => (Math.hypot(x, z) <= R ? 0 : null),
-    act(toy, t) {
-      const d = Math.hypot(toy.x, toy.z)
-      if (d < 1.05 && toy.y < 1) { const k = 1.05 / Math.max(d, 0.01); toy.x *= k; toy.z *= k }
+    /** Whoever walks into the turret puts their hands on it. */
+    wall: (toy) => { const d = Math.hypot(toy.x, toy.z); return d < TOWER + 0.06 && toy.y < 1 && -(Math.sin(toy.yaw) * toy.x + Math.cos(toy.yaw) * toy.z) > d * 0.6 },
+    act(toy, t, dt) {
+      const d = Math.max(0.01, Math.hypot(toy.x, toy.z)), x = toy.x / d, z = toy.z / d, into = -(toy.vx * x + toy.vz * z)
+      // The turret stops you before you are inside it, and you slide around it.
+      if (toy.y < 1 && d - Math.max(0, into) * dt < TOWER) { const to = Math.max(d, Math.min(TOWER, d + 5 * dt)); toy.x = x * to; toy.z = z * to; if (into > 0) { toy.vx += x * into; toy.vz += z * into } }
       const hit = (a) => {
         const ux = Math.cos(a), uz = Math.sin(a), along = toy.x * ux + toy.z * uz, off = toy.z * ux - toy.x * uz
         if (along < 0.5 || Math.abs(off) > 0.28 || toy.stun > 0) return
@@ -133,9 +136,9 @@ function sweeper(level, r) {
     watch(toy, t) { let best = null, near = 9; each(t, (a) => { const x = Math.cos(a) * 3, z = Math.sin(a) * 3, d = Math.hypot(toy.x - x, toy.z - z); if (d < near) { near = d; best = [x, z] } }); return best },
     draw(t, P, L) {
       const a = angle(t), grow = ramp(t, on - 0.45, on), wait = still(t, 0.35), flick = wait ? 0.55 + 0.45 * Math.abs(Math.sin(t * 26)) : 1
-      // A round steel plate, a rail around it and a fixed base in the middle.
+      // A round steel plate, a railway around it and a fixed base in the middle.
       P.use('sheet'); P.drum(0, -0.38, 0, R * 2 + 0.1, 0.62, R * 2 + 0.1, '#7d8b93'); P.use(L.floor); P.drum(0, -0.05, 0, R * 1.93, 0.1, R * 1.93, L.a)
-      P.use('steel'); P.tube(0, -0.03, 0, R * 2 + 0.34, 0.16, '#5d686d')
+      P.use('steel'); P.tube(0, -0.03, 0, R * 2 + 0.14, 0.16, '#5d686d'); P.track('#39434a', '#eef3f4')
       P.use('sheet'); P.drum(0, 0.10, 0, 1.75, 0.22, 1.75, '#55636c')
       // Everything above that base is one turret and turns as one: body, column, head and lamp. Bolts, ribs and the cage around the lamp make it show.
       P.place(0, 0, 0, -a); P.use('sheet'); P.drum(0, 0.4, 0, 1.2, 0.9, 1.2, '#6d7c86'); const top = tall ? HIGH + 0.24 : 0.92
@@ -152,9 +155,9 @@ function sweeper(level, r) {
       for (let i = 0; i < 12; i++) if (i % (12 / arms)) P.ball(Math.cos(i * 0.5236) * 0.82, LOW, Math.sin(i * 0.5236) * 0.82, 0.15, 0.15, 0.15, '#c5ccce')
       const beam = (ang, y, hot, pale) => {
         P.place(0, 0, 0, -ang)
-        const x0 = y > 1 ? 0.62 : 1.12, x1 = R + 0.02, len = (x1 - x0) * grow
+        const x0 = y > 1 ? 0.62 : 1.12, x1 = R + 0.18, len = (x1 - x0) * grow
         P.use('sheet', 4); P.drum(x0 - 0.16, y, 0, 0.44, 0.40, 0.44, '#3a4247', 1, 0, Math.PI / 2); P.use('steel'); for (const x of [x0 - 0.24, x0 - 0.10, x0 + 0.04]) P.hoop(x, y, 0, 0.50, '#c5ccce', Math.PI / 2)
-        P.use('sheet', 6); P.block(R + 0.16, y / 2 + 0.06, 0, 0.16, y + 0.3, 0.26, '#6d7c86'); P.block(R + 0.13, y, 0, 0.24, 0.46, 0.46, '#c9962f'); P.use('steel'); P.hoop(R, y, 0, 0.40, '#c5ccce', Math.PI / 2)
+        P.cart(y, -a * 28, '#c9962f', '#6d7c86'); P.use('sheet', 6); P.block(R + 0.34, y, 0, 0.30, 0.42, 0.42, '#c9962f'); P.use('steel'); P.hoop(R + 0.17, y, 0, 0.40, '#c5ccce', Math.PI / 2)
         if (grow <= 0) return
         P.use('lava', t * 2.3, t * 1.7); P.drum(x0 + len / 2, y, 0, 0.17 * flick, len, 0.17 * flick, t < on ? pale : hot, 1, 0, Math.PI / 2)
         // Rings of light slide out along the beam.
@@ -233,14 +236,15 @@ function squeeze(level, r) {
   return {
     ...base, id: 'squeeze', biome: 'sweets', fit: { x: 2.9, z: 3.6 },
     floor: (x, z, t) => (alive(x, z, t) ? 0 : null),
-    act(toy, t) {
+    wall: (toy) => toy.shoved > 0 && Math.cos(toy.yaw) * way < -0.4,   // facing the wall that is coming: hands on it, heels in
+    act(toy, t, dt) {
       for (const w of walls) {
         const u = at(w, t), here = toy.z * way
         if (t < w.s + 0.3 || u > 5.6 || Math.abs(here - u) > 0.66) continue
         if (w.low ? toy.y > LOW - 0.12 : toy.y > H || Math.abs(toy.x - w.g) < gw / 2 - 0.26) continue
         // Clip the corner of a gap kindly; anything else is a shove towards the edge.
         if (!w.low && Math.abs(toy.x - w.g) < gw / 2 + 0.12) { toy.x += Math.sign(w.g - toy.x) * 0.06; continue }
-        if (here > u - 0.2) { toy.z = (u + 0.66) * way; toy.vz = way * Math.max(toy.vz * way, v); toy.shoved = 0.2 }
+        if (here > u - 0.2) { toy.z += way * Math.min(u + 0.66 - here, (v + 4) * dt); toy.vz = way * Math.max(toy.vz * way, v); toy.shoved = 0.2 }   // carried off, not put in front of it at once
       }
     },
     danger(x, z, t) {

@@ -32,7 +32,7 @@ export class Match {
     const { stage, toys } = this, t = this.t
     for (const toy of toys) if (!toy.out && toy.skill !== null && !toy.remote) think(toy, stage, t, dt, this)
     for (const toy of toys) if (!toy.out) this.move(toy, stage, t, dt)
-    for (let i = 0; i < toys.length; i++) for (let j = i + 1; j < toys.length; j++) bump(toys[i], toys[j], stage, t)
+    for (let i = 0; i < toys.length; i++) for (let j = i + 1; j < toys.length; j++) bump(toys[i], toys[j], stage, t, dt)
     const left = this.alive.length
     if (!this.online && (left === 0 || (toys.length > 1 && left === 1))) this.over = true
   }
@@ -96,18 +96,24 @@ export class Match {
   ranking() { return this.order || [...this.toys].sort((a, b) => (b.out ? b.outAt : 1e9) - (a.out ? a.outAt : 1e9)) }
 }
 
-function bump(a, b, stage, t) {
-  if (a.out || b.out || a.falling || b.falling || Math.abs(a.y - b.y) > 0.9) return
+/** Two bodies touch. They are never put apart at once, which would look like a jump in space: what they were closing in this step is undone, and any overlap that is left slides out at a walking pace. */
+function bump(a, b, stage, t, dt) {
+  const tall = Math.abs(a.y - b.y)
+  if (a.out || b.out || a.falling || b.falling || tall > 1.3) return
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, mild = a.skill !== null && b.skill !== null, over = TOY.r * (mild ? 1.7 : 2) - d   // rivals squeeze past each other, not past you
   if (over <= 0) return
-  const nx = dx / d, nz = dz / d, rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
-  for (const [toy, way] of [[a, -0.5], [b, 0.5]]) {
+  // Coming down on somebody's head: you slide off, more and more as you sink, and they feel the weight.
+  const above = tall > 0.45, firm = clamp((1.3 - tall) / 0.4, 0, 1), top = a.y > b.y ? a : b, low = top === a ? b : a
+  if (above && top.vy < -1.6 && !top.remote) { if (low.squash > -0.05 && top.vy < -3) low.squashV = -3.2; top.vy += (-1.6 - top.vy) * firm * 0.5 }
+  const nx = d > 0.02 ? dx / d : Math.sin(a.yaw), nz = d > 0.02 ? dz / d : Math.cos(a.yaw), rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz
+  const apart = Math.min(over, (above ? 0 : Math.max(0, rel) * dt) + (above ? 3.4 : 3.8) * firm * dt)
+  for (const [toy, way] of [[a, -1], [b, 1]]) {
     if (toy.remote) continue
-    const x = toy.x + nx * over * way, z = toy.z + nz * over * way
+    const share = above ? (toy === top ? 0.8 : 0.2) : 0.5, x = toy.x + nx * apart * way * share, z = toy.z + nz * apart * way * share
     if (mild && stage.floor(x, z, t) === null) continue   // and they never push each other over the edge
     toy.x = x; toy.z = z
   }
-  if (rel > 0) { const k = rel * (mild ? 0.1 : 0.55); if (!a.remote) { a.vx -= nx * k; a.vz -= nz * k } if (!b.remote) { b.vx += nx * k; b.vz += nz * k } }
+  if (rel > 0 && !above) { const k = rel * (mild ? 0.1 : 0.55); if (!a.remote) { a.vx -= nx * k; a.vz -= nz * k } if (!b.remote) { b.vx += nx * k; b.vz += nz * k } }
 }
 
 export const rivals = (look) => RIVALS.map(([name, skill], i) => new Toy(i + 1, name, look(i), skill))
