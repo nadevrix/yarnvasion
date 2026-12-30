@@ -3,12 +3,12 @@
 import { COLORS, SHOES, SKINS, HAIRS, HAIR_COLORS, HATS, WEARS, RIVALS } from '../src/config.js'
 import { isName } from '../src/names.js'
 
-export const SEATS = 12, BOT = 100   // people are 0..11, bots are 100..110
+export const SEATS = 12, BOT = 100, IDLE = 15 * 60_000   // people are 0..11, bots are 100..110
 const has = (list) => (v) => list.includes(v), LOOK = { skin: has(SKINS), shirt: has(COLORS), pants: has(COLORS), feet: has(SHOES), hair: has(HAIRS), hairColor: has(HAIR_COLORS), hat: has(HATS), hatColor: has(COLORS), wear: has(WEARS), wearColor: has(COLORS) }
 const dressed = (look) => { const out = {}; for (const k in LOOK) { if (!LOOK[k](look?.[k])) return null; out[k] = look[k] } return out }
 
 export class Table {
-  constructor({ code, pub, note, gone, result, now = Date.now, dice = Math.random }) { Object.assign(this, { code, pub, note, gone, result, now, dice, people: new Map(), phase: 'wait', host: null, goAt: 0, startAt: 0, seed: 0, cast: [], bots: [], outs: new Map(), noted: 0, crowded: true }) }
+  constructor({ code, pub, note, gone, result, now = Date.now, dice = Math.random }) { Object.assign(this, { code, pub, note, gone, result, now, dice, people: new Map(), phase: 'wait', host: null, goAt: 0, startAt: 0, seed: 0, cast: [], bots: [], outs: new Map(), noted: 0, calm: now(), crowded: true }) }
   tell(message, except) { const text = JSON.stringify(message); for (const p of this.people.values()) if (p !== except) p.wire.send(text) }
   get clock() { return Math.max(0, (this.now() - this.startAt) / 1000) }
   get waiting() { return [...this.people.values()].filter((p) => p.ready) }
@@ -36,7 +36,7 @@ export class Table {
         if (taken(n)) { n = 0; while (taken(n)) n++ }
         me = { n, id: m.id, name: m.name, look, wire, heard: now, moved: 0, tried: 0, ready: true, playing: false }; this.people.set(n, me)
         if (this.host === null) this.host = n
-        wire.send(JSON.stringify({ k: 'hi', n, code: this.code, pub: this.pub, host: this.host, now, goAt: this.goAt, bots: this.crowded, people: [...this.people.values()].map(({ n, name, look }) => ({ n, name, look })), play: this.phase === 'play' && !this.warmup ? this.scene() : null }))
+        this.calm = now; wire.send(JSON.stringify({ k: 'hi', n, code: this.code, pub: this.pub, host: this.host, now, goAt: this.goAt, bots: this.crowded, people: [...this.people.values()].map(({ n, name, look }) => ({ n, name, look })), play: this.phase === 'play' && !this.warmup ? this.scene() : null }))
         this.tell({ k: 'in', n, name: me.name, look }, me); if (this.warmup && !this.goAt) this.count(5000); this.register(); return
       }
       me.heard = now
@@ -82,6 +82,7 @@ export class Table {
   tick() {
     const now = this.now()
     for (const p of [...this.people.values()]) if (now - p.heard > 25_000) { p.wire.close('quiet'); this.drop(p) }
+    if (this.phase === 'wait' && now - this.calm > IDLE) for (const p of [...this.people.values()]) { p.wire.close('quiet'); this.drop(p) }   // a tab somebody forgot
     if (!this.people.size) return
     if (this.phase === 'play') {
       const since = (p) => now - Math.max(p.moved, this.startAt), boss = this.people.get(this.host)
@@ -125,7 +126,7 @@ export class Table {
     // When nobody is watching the last bots, the room plays them out: the better ones tend to last longer, and there is always one winner.
     let time = this.clock; if (up.length > 1) { const luck = new Map(up.map((n) => [n, (RIVALS[n - BOT]?.[1] ?? 1) + this.dice() * 0.4])); up.sort((a, b) => luck.get(a) - luck.get(b)) }
     const last = up.map((n) => [n, up.length > 1 ? (time += 1.5 + this.dice() * 6) : time]).reverse(), rank = [...last, ...down], real = this.cast.length > 1
-    this.phase = 'wait'; this.tell({ k: 'end', rank })
+    this.phase = 'wait'; this.calm = this.now(); this.tell({ k: 'end', rank })
     this.result(this.cast.flatMap((c) => { const p = this.people.get(c.n), at = rank.findIndex(([n]) => n === c.n); return p?.playing ? [{ id: p.id, name: p.name, shirt: p.look.shirt, time: rank[at][1], win: real && at === 0 }] : [] }))
     for (const p of this.people.values()) { if (p.playing) p.ready = false; p.playing = false }
     if (!this.people.get(this.host)?.ready) this.appoint()

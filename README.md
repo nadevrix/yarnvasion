@@ -16,7 +16,7 @@ Portrait, 720 × 1280, touch or keyboard, in the browser.
 
 - **Drag** to run and **tap** to jump. On a keyboard: arrows or WASD, and space.
 - **Rivals:** you against eleven bots, one survivor. **Endless:** you against the clock.
-- **Online** (only when a room server is set up): quick match with real people, or a private room with a code. Bots fill the empty places.
+- **Online:** quick match with real people, or a private room with a code for your friends, up to twelve. Bots fill the empty places.
 
 Six tests in random order, harder every three: hot tiles, laser lab, bad ice, last slice, big fan and loose raft.
 
@@ -48,6 +48,7 @@ The game was directed and play-tested by nadevrix. The code, the modelling scrip
 ## Privacy and rights
 
 - The game has no accounts, no ads and no tracking. Your look, your language and your best times are saved only in your own browser.
+- Only if you open Online: the room server keeps a random number for your browser, your nickname (picked from a list, never typed), your shirt colour, your wins and your best time, for the table of winners. Friends in a private room connect straight to each other, so their devices can see each other's IP address.
 - No blood and no gore: everybody in it is made of yarn.
 - © 2026 nadevrix. You are welcome to read the code; ask before you reuse it, the characters or the name. The photos, music and sounds are CC0 and free for everybody.
 
@@ -63,4 +64,4 @@ Unos aliens de lana del planeta Purl te abdujeron. Cada diez segundos cambian la
 
 Para probarlo: `npm install` y `npm run dev`. Fotos, música y sonidos son CC0; los autores están en [`art/CREDITS.md`](art/CREDITS.md). El código, los guiones de modelado y los textos se escribieron con Claude, con la dirección y las pruebas de nadevrix.
 
-El juego no pide cuenta, no tiene anuncios ni rastrea a nadie: tu ropa, el idioma y tus récords se guardan solo en tu navegador. © 2026 nadevrix: el código se puede leer; para reutilizarlo, o usar los personajes o el nombre, hay que pedir permiso.
+El juego no pide cuenta, no tiene anuncios ni rastrea a nadie: tu ropa, el idioma y tus récords se guardan solo en tu navegador. Solo si entras a En línea, el servidor de salas guarda un número al azar de tu navegador, tu apodo (sale de una lista), el color de tu polera, tus victorias y tu mejor tiempo. En una sala privada, los celulares de tus amigos se conectan directo y pueden ver la dirección IP del otro. © 2026 nadevrix: el código se puede leer; para reutilizarlo, o usar los personajes o el nombre, hay que pedir permiso.
