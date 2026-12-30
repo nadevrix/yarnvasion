@@ -6,7 +6,7 @@
 //   shades(t)      shadows of things still in the air: [x, z, size]
 //   watch(toy,t)   the point everybody keeps an eye on, or null
 //   draw(t,P,look) puts the pieces in the shared pools
-import { HALF, ROUND } from './config.js'
+import { HALF, ROUND, TOY } from './config.js'
 import { rng, clamp, ramp } from './rng.js'
 
 const COLS = 6, ROWS = 8, TW = (HALF.x * 2) / COLS, TD = (HALF.z * 2) / ROWS
@@ -93,7 +93,7 @@ function crumble(level, r) {
 
 // 2. LAB — a turret sweeps the platform. Red beams run low: jump them. Yellow beams run high: stay down. It speeds up, slows down, stops and turns back.
 function sweeper(level, r) {
-  const R = 4.05, TOWER = 1.05, LOW = 0.36, HIGH = 1.98, REST = 0.55, on = 1.0, dir = r.sign(), a0 = r() * 6.28, arms = level < 2 ? 2 : level < 6 ? 3 : 4, tall = level === 1 || level > 2
+  const R = 4.05, RAIL = 4.52, TOWER = 1.05, LOW = 0.36, HIGH = 1.98, REST = 0.55, on = 1.0, dir = r.sign(), a0 = r() * 6.28, arms = level < 2 ? 2 : level < 6 ? 3 : 4, tall = level === 1 || level > 2
   const w = [1.2, 1.3, 1.1, 1.1, 1.2, 1.3][level] ?? 1.05 + (level - 6) * 0.14, wave = w * Math.min(0.26, 0.16 + level * 0.03), ph = r() * 6
   const cuts = level < 2 ? [r.range(3.8, 6.4)] : [r.range(3.2, 4.4), r.range(6.4, 7.8)]
   const run = (t) => w * (t + 0.018 * t * t) + wave * Math.sin(t * 2.1 + ph)
@@ -113,8 +113,15 @@ function sweeper(level, r) {
       const hit = (a) => {
         const ux = Math.cos(a), uz = Math.sin(a), along = toy.x * ux + toy.z * uz, off = toy.z * ux - toy.x * uz
         if (along < 0.5 || Math.abs(off) > 0.28 || toy.stun > 0) return
-        const push = (2.5 + w * d * 0.5) * way(t)
-        toy.knock(ux * 6.2 - uz * push, 5.4, uz * 6.2 + ux * push)
+        // Near the rim the cart is right behind the beam: you leave ahead of it, more to the side than outwards.
+        const push = Math.min(8.5, Math.max(2.5 + w * d * 0.5, rate(t) * d + 3.4 * ramp(d, 2.6, 3.6))) * way(t), out = clamp((4.15 - d) * 8, 2, 6.2)
+        toy.knock(ux * out - uz * push, 5.4, uz * out + ux * push)
+      }
+      // The carts hang from the rim. Nobody goes through them: you slip over the edge ahead of any cart that comes, and drop clear of the rail.
+      if (d > R - 0.25 && d < RAIL && toy.y > -0.3) {
+        const shove = (a) => { const off = toy.z * Math.cos(a) - toy.x * Math.sin(a), near = 0.66 - Math.abs(off); if (near > 0 && x * Math.cos(a) + z * Math.sin(a) > 0) { const k = (Math.sign(off) || way(t)) * Math.min(near, 7 * dt); toy.x -= z * k; toy.z += x * k } }
+        if (toy.y < 0.62) each(t, shove); if (tall) each(t, shove, 0.5)
+        if (d > R && toy.y <= 0.02) { const out = toy.vx * x + toy.vz * z, more = Math.max(0, 3.6 - out); toy.vx += x * more; toy.vz += z * more; toy.y = Math.max(0, toy.y); toy.vy = Math.max(TOY.gravity * dt, toy.vy) }
       }
       if (t < on || toy.stun > 0 || still(t)) return   // while it changes its mind the beam only flickers
       if (toy.y <= 0.52) each(t, hit)
@@ -136,7 +143,7 @@ function sweeper(level, r) {
     watch(toy, t) { let best = null, near = 9; each(t, (a) => { const x = Math.cos(a) * 3, z = Math.sin(a) * 3, d = Math.hypot(toy.x - x, toy.z - z); if (d < near) { near = d; best = [x, z] } }); return best },
     draw(t, P, L) {
       const a = angle(t), grow = ramp(t, on - 0.45, on), wait = still(t, 0.35), flick = wait ? 0.55 + 0.45 * Math.abs(Math.sin(t * 26)) : 1
-      // A round steel plate, a railway around it and a fixed base in the middle.
+      // A round steel plate, a rail around its side and a fixed base in the middle.
       P.use('sheet'); P.drum(0, -0.38, 0, R * 2 + 0.1, 0.62, R * 2 + 0.1, '#7d8b93'); P.use(L.floor); P.drum(0, -0.05, 0, R * 1.93, 0.1, R * 1.93, L.a)
       P.use('steel'); P.tube(0, -0.03, 0, R * 2 + 0.14, 0.16, '#5d686d'); P.track('#39434a', '#eef3f4')
       P.use('sheet'); P.drum(0, 0.10, 0, 1.75, 0.22, 1.75, '#55636c')
@@ -155,9 +162,9 @@ function sweeper(level, r) {
       for (let i = 0; i < 12; i++) if (i % (12 / arms)) P.ball(Math.cos(i * 0.5236) * 0.82, LOW, Math.sin(i * 0.5236) * 0.82, 0.15, 0.15, 0.15, '#c5ccce')
       const beam = (ang, y, hot, pale) => {
         P.place(0, 0, 0, -ang)
-        const x0 = y > 1 ? 0.62 : 1.12, x1 = R + 0.18, len = (x1 - x0) * grow
+        const x0 = y > 1 ? 0.62 : 1.12, x1 = R + 0.10, len = (x1 - x0) * grow
         P.use('sheet', 4); P.drum(x0 - 0.16, y, 0, 0.44, 0.40, 0.44, '#3a4247', 1, 0, Math.PI / 2); P.use('steel'); for (const x of [x0 - 0.24, x0 - 0.10, x0 + 0.04]) P.hoop(x, y, 0, 0.50, '#c5ccce', Math.PI / 2)
-        P.cart(y, -a * 28, '#c9962f', '#6d7c86'); P.use('sheet', 6); P.block(R + 0.34, y, 0, 0.30, 0.42, 0.42, '#c9962f'); P.use('steel'); P.hoop(R + 0.17, y, 0, 0.40, '#c5ccce', Math.PI / 2)
+        P.cart(y, -a * 28, '#c9962f', '#6d7c86'); P.use('sheet', 6); P.block(R + 0.22, y, 0, 0.24, 0.40, 0.40, '#c9962f'); P.use('steel'); P.hoop(R + 0.09, y, 0, 0.38, '#c5ccce', Math.PI / 2)
         if (grow <= 0) return
         P.use('lava', t * 2.3, t * 1.7); P.drum(x0 + len / 2, y, 0, 0.17 * flick, len, 0.17 * flick, t < on ? pale : hot, 1, 0, Math.PI / 2)
         // Rings of light slide out along the beam.

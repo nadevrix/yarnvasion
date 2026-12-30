@@ -256,10 +256,12 @@ function sailGeo() {
   return shaped(pos, idx)
 }
 function shaped(pos, idx) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g }
-/** A round railway, 1 metre of radius = 1: first the bed with its sleepers, then the two rails. Drawn at real size around the platform. */
-const TRACK = [4.30, 4.56]
-const bedGeo = () => { const parts = [new T.LatheGeometry([[4.02, -0.20], [4.68, -0.20], [4.68, -0.20], [4.70, -0.18], [4.70, -0.12], [4.70, -0.12], [4.68, -0.10], [4.02, -0.10]].map(([x, y]) => new T.Vector2(x, y)), 72)]; for (let i = 0; i < 64; i++) parts.push(new T.BoxGeometry(0.50, 0.05, 0.13).translate(4.43, -0.08, 0).rotateY(i / 64 * Math.PI * 2)); return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g })) }
-const railGeo = () => { const parts = TRACK.map((r) => new T.LatheGeometry([[r - 0.034, -0.10], [r - 0.034, -0.10], [r - 0.034, 0.005], [r - 0.020, 0.012], [r + 0.020, 0.012], [r + 0.034, 0.005], [r + 0.034, -0.10], [r + 0.034, -0.10]].map(([x, y]) => new T.Vector2(x, y)), 72)); return mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g })) }
+/** The rail around the side of the laser platform, drawn at real size: first the plate it is bolted to, with its brackets, then the two rings the carts hold on to. */
+const RINGS = [-0.20, -0.52], WALL = 4.10
+const ring = (list) => new T.LatheGeometry(list.map(([x, y]) => new T.Vector2(x, y)), 72)
+const joined = (parts) => mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g }))
+const bedGeo = () => { const parts = [ring([[WALL - 0.02, -0.60], [WALL + 0.03, -0.60], [WALL + 0.03, -0.60], [WALL + 0.03, -0.12], [WALL + 0.03, -0.12], [WALL - 0.02, -0.12]])]; for (let i = 0; i < 48; i++) parts.push(new T.BoxGeometry(0.07, 0.40, 0.11).translate(WALL + 0.045, -0.36, 0).rotateY(i / 48 * Math.PI * 2)); return joined(parts) }
+const railGeo = () => joined(RINGS.map((y) => ring([[WALL, y - 0.045], [WALL + 0.10, y - 0.045], [WALL + 0.10, y - 0.045], [WALL + 0.125, y - 0.02], [WALL + 0.125, y + 0.02], [WALL + 0.10, y + 0.045], [WALL + 0.10, y + 0.045], [WALL, y + 0.045]])))
 
 /** The side of a volcano, 1 wide and 1 high: a is the way round, v goes from the foot (0) to the rim (1). Steep on top, spread out below, with gullies the rain has cut. The rim is broken at the front, where the lava comes out. */
 const slope = (a, v, out = 0) => {
@@ -323,12 +325,13 @@ export class Shapes {
     this.use('steel'); for (const k of [-0.29, 0.29]) { M.compose(P.set(k * h, 0, 0).applyQuaternion(Q).add(V.set(x, y, z)), SPIN.copy(Q).multiply(LAID), S.set(w * 0.965, h * 0.07, w * 0.965)); this.drums.put(M.premultiply(this.root), '#8f999d', this.brush) }
   }
   rock(x, y, z, w, h, d, color, ry = 0, rz = 0) { this.round(this.rocks, x, y, z, w, h, d, color, 1, ry, 0, rz) }
-  /** The railway around the laser platform, and a cart on it that carries something at height y. It stands on the x axis: turn the origin to move it. */
+  /** The rail around the laser platform, and a small cart that hangs from it and holds something at height y. It is on the x axis: turn the origin to move it. */
   track(bed, rail) { this.use('sheet', 1); this.round(this.beds, 0, 0, 0, 1, 1, 1, bed, 1, 0, 0, 0); this.use('sheet', 4, 1, 2); this.round(this.rails, 0, 0, 0, 1, 1, 1, rail, 1, 0, 0, 0) }
   cart(y, roll, body, post) {
-    this.use('steel', 3); for (const r of TRACK) for (const z of [-0.20, 0.20]) this.drum(r, 0.09, z, 0.16, 0.075, 0.16, '#2f363a', 1, 0, Math.PI / 2, roll)
-    this.use('sheet', 2); this.block(4.43, 0.19, 0, 0.46, 0.15, 0.62, body); this.use('steel'); for (const z of [-0.22, 0.22]) for (const r of TRACK) this.stud(r, 0.27, z, 0.08, 0.06, 0.08, '#dfe6e8')
-    this.use('sheet', 6); this.block(4.46, (y + 0.24) / 2, 0, 0.13, y - 0.10, 0.20, post); if (y > 1) for (const k of [-1, 1]) this.block(4.46, 0.56, k * 0.15, 0.09, 0.72, 0.08, post, 1, 0, -k * 0.40)
+    const r = WALL + 0.19
+    this.use('steel', 3); for (const h of RINGS) for (const z of [-0.18, 0.18]) this.drum(WALL + 0.17, h, z, 0.15, 0.09, 0.15, '#2f363a', 1, 0, 0, roll)
+    this.use('sheet', 2); this.block(r + 0.04, -0.36, 0, 0.13, 0.50, 0.56, body); this.use('steel'); for (const z of [-0.20, 0.20]) for (const h of [-0.18, -0.54]) this.ball(r + 0.11, h, z, 0.05, 0.08, 0.08, '#dfe6e8')
+    this.use('sheet', 6); this.block(r + 0.04, (y - 0.12) / 2, 0, 0.11, y + 0.24, 0.20, post); if (y > 1) for (const k of [-1, 1]) this.block(r + 0.04, 0.24, k * 0.13, 0.08, 0.80, 0.08, post, 1, 0, -k * 0.30)
   }
   /** A volcano standing on y. hot: the colour of its lava, if it is awake. */
   volcano(x, y, z, w, h, color, ry = 0, hot = null) { this.round(this.peaks, x, y + h / 2, z, w, h, w, color, 1, ry, 0, 0); if (hot) { this.use('lava', x, z, 1.5); this.round(this.flows, x, y + h / 2, z, w, h, w, hot, 1, ry, 0, 0) } }
