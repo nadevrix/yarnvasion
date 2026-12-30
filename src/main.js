@@ -4,7 +4,7 @@ import '@fontsource/bungee/latin-400.css'
 import '@fontsource/rubik/latin-600.css'
 import '@fontsource/rubik/latin-800.css'
 import './style.css'
-import { BIOMES, COLORS, SHOES, SKINS, HAIRS, HAIR_COLORS, HATS, WEARS, ALIENS, RIVALS, ROUND } from './config.js'
+import { BIOMES, COLORS, SKINS, HAIRS, HAIR_COLORS, HATS, WEARS, ALIENS, RIVALS, ROUND } from './config.js'
 import { Shapes, scan, film, loadMaterials } from './matter.js'
 import { loadCrowd } from './crowd.js'
 import { createWorld } from './world.js'
@@ -44,21 +44,10 @@ let frameAt = null, trip = null
 const CAMS = { play: [[0, 9.7, 12.7], [0, 0, -0.9]], menu: [[0, 1.9, 7.2], [0, 0.34, 0]], end: [[0, 8.6, 14.6], [0, -3.1, 0.4]], lobby: [[0, 7.6, 11.6], [0, 0.2, -1.1]] }
 const eye = new T.Vector3(...CAMS.menu[0]), aim = new T.Vector3(...CAMS.menu[1])
 const saved = keep.get('look', null)
-const look = { skin: SKINS[1], shirt: COLORS[0], pants: COLORS[6], feet: COLORS[2], hair: 'quiff', hairColor: HAIR_COLORS[0], hat: 'none', hatColor: COLORS[2], wear: 'none', wearColor: COLORS[5], shoes: '' }   // shoes: 'mine' once somebody picks a colour for them
+const look = { skin: SKINS[1], shirt: COLORS[0], pants: COLORS[6], feet: COLORS[2], hair: 'quiff', hairColor: HAIR_COLORS[0], hat: 'none', hatColor: COLORS[2], wear: 'none', wearColor: COLORS[5] }
 if (saved?.hair) for (const k in look) if (saved[k]) look[k] = saved[k]
 // Five haircuts per match, a different five each time.
 const outfit = (i, r) => { const c = () => COLORS[r.int(COLORS.length)], from = (r.hair ??= r.int(HAIRS.length - 1)); return { skin: SKINS[r.int(5)], shirt: COLORS[(i * 3 + 1) % COLORS.length], pants: c(), feet: c(), hair: HAIRS[(from + i % 5) % (HAIRS.length - 1)], hairColor: HAIR_COLORS[r.int(HAIR_COLORS.length)], hat: i % 2 ? HATS[1 + ((i >> 1) + r.int(3)) % (HATS.length - 1)] : 'none', hatColor: c(), wear: r() < 0.55 ? WEARS[1 + r.int(WEARS.length - 1)] : 'none', wearColor: c() } }
-
-/** Deals the shoes. Whoever already has a colour keeps it; the rest get what is left, in an order that depends only on the seed, so every phone in a room sees the same. */
-function shoes(toys, seed, own) {
-  const r = rng(seed + 77), left = [...SHOES]; for (let i = left.length - 1; i > 0; i--) { const j = r.int(i + 1);[left[i], left[j]] = [left[j], left[i]] }
-  const give = (toy, feet) => { left.splice(left.indexOf(feet), 1); toy.look = { ...toy.look, feet } }, rest = []
-  for (const toy of [...toys].sort((a, b) => a.id - b.id)) { const c = own(toy); if (left.includes(c)) give(toy, c); else rest.push(toy) }
-  for (const toy of rest) give(toy, left[0] ?? SHOES[toy.id % SHOES.length])
-}
-/** In a room it goes by the seat, starting at a colour that depends on the room: the same shoes while waiting and while playing. */
-const seat = (code, n) => SHOES[([...code].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) + n) % SHOES.length]
-const fresh = () => { if (look.shoes) return; let c; do c = SHOES[(Math.random() * SHOES.length) | 0]; while (c === look.feet); look.feet = c }
 
 let mode = 'menu', kind = 'rivals', match = null, me = null, clock = 0, since = 0, acc = 0, shock = 0, cast = [], sunk = [], shake = 0
 const [clouds] = await Promise.all([new T.TextureLoader().loadAsync('./art/clouds.webp'), loadMaterials('./art/materials.webp')]); canvas.addEventListener('webglcontextrestored', () => loadMaterials('./art/materials.webp')); clouds.wrapS = T.MirroredRepeatWrapping
@@ -74,7 +63,7 @@ setLanguage(language())
 const go = (m) => { mode = m; since = 0; if (m !== 'menu') camera.clearViewOffset() }
 function home() {
   // Only whoever comes from somewhere else drops in: looking at the online page and going back is not a trip.
-  const back = mode === 'menu' && landing.thud; landing.back = back; if (!back) { arrive(); fresh() }
+  const back = mode === 'menu' && landing.thud; landing.back = back; if (!back) { arrive() }
   room?.leave(); room = null; ending = null; ui.tags([]); go('menu'); music('menu'); world.showRoom(true); scan.on.value = 0; ui.menu(look, keep.get('best', 0)); stand(); if (!back) { above(0, 2.62, -0.75, 0.80, HOME); ui.el.menu.classList.add('arrive') }
 }
 
@@ -137,7 +126,7 @@ function play(which) { const seed = (Math.random() * 1e9) | 0; sfx.click(); leav
 function start(which, seed = (Math.random() * 1e9) | 0) {
   kind = which; const r = rng(seed)
   me = new Toy(0, t('you'), look)
-  match = new Match({ seed, toys: which === 'rivals' ? [me, ...rivals((i) => outfit(i, r))] : [me], hooks }); shoes(match.toys, seed, (o) => (o === me ? look.feet : null))
+  match = new Match({ seed, toys: which === 'rivals' ? [me, ...rivals((i) => outfit(i, r))] : [me], hooks })
   curtain()
 }
 const hooks = {
@@ -183,9 +172,9 @@ function join(code, full) {
   })
   room = mine; scene2 = null
 }
-function guest({ n, name, look }) { const toy = Object.assign(new Toy(n, nickname(name), { ...look, feet: seat(room.code, n) }), { remote: true, person: true }); [toy.x, toy.z] = spotOf(n); match.toys = [...match.toys.filter((o) => o.id !== n), toy] }
+function guest({ n, name, look }) { const toy = Object.assign(new Toy(n, nickname(name), look), { remote: true, person: true }); [toy.x, toy.z] = spotOf(n); match.toys = [...match.toys.filter((o) => o.id !== n), toy] }
 function lounge() {
-  kind = 'online'; ending = null; me = new Toy(room.n, t('you'), { ...look, feet: seat(room.code, room.n) }); match = new Match({ seed: 1, toys: [me], online: true, stage: LOUNGE, hooks }); [me.x, me.z] = spotOf(room.n); me.yaw = Math.atan2(-me.x, -me.z)
+  kind = 'online'; ending = null; me = new Toy(room.n, t('you'), { ...look }); match = new Match({ seed: 1, toys: [me], online: true, stage: LOUNGE, hooks }); [me.x, me.z] = spotOf(room.n); me.yaw = Math.atan2(-me.x, -me.z)
   for (const p of room.people.values()) if (p.n !== room.n) guest(p)
   arrive(); above(me.x, 4.1, me.z - 0.7, 0.95, HOME); me.y = 3.5; me.vy = -1; me.ground = false; me.lands = true
   room.back(); world.showRoom(true); scan.on.value = 0; acc = 0; go('lobby'); eye.set(...CAMS.lobby[0]); aim.set(...CAMS.lobby[1]); music('menu'); ui.lobby(room); input.read()
@@ -195,7 +184,6 @@ function toRoom() { if (!room) return home(); if (scene2 && !(room.pub && scene2
 function begin(scene, late) {
   const { seed, at, cast, bots } = (scene2 = { outs: [], ...scene }), r = rng(seed), mine = (c) => !late && c.n === room.n
   const toys = [...cast.map((c) => Object.assign(new Toy(c.n, mine(c) ? t('you') : nickname(c.name), c.look), { person: true, remote: !mine(c) })), ...bots.map((n) => Object.assign(new Toy(n, RIVALS[n - 100][0], outfit(n - 100, r), RIVALS[n - 100][1]), { remote: late || room.host !== room.n }))]
-  shoes(toys, seed, (o) => (o.person ? seat(room.code, o.id) : null))
   kind = 'online'; ending = null; me = toys.find((o) => !o.remote && o.person) || Object.assign(new Toy(-1, '', look), { out: true })
   match = new Match({ seed, toys, online: true, hooks }); for (const [n, time] of scene2.outs) { const toy = toys.find((o) => o.id === n); if (toy) { toy.out = true; toy.outAt = time } }
   const now = (room.now() - at) / 1000; if (now > 1) match.jumpTo(now)

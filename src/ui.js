@@ -49,7 +49,7 @@ export function createUi(root, on) {
       // Nothing on yet? The first tap on the yarn puts something on, so there is always something to see.
       tint.onclick = () => {
         if (list && look[key] === 'none') look[key] = list.find((v) => v !== 'none'); else look[ink] = turn(inks, look[ink], 1)
-        if (key === 'feet') look.shoes = 'mine'; show(); tint.animate?.([{ transform: 'rotate(-75deg) scale(.86)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,1.5,.4,1)', pseudoElement: '::before' })
+        show(); tint.animate?.([{ transform: 'rotate(-75deg) scale(.86)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,1.5,.4,1)', pseudoElement: '::before' })
       }
     })
     show('menu')

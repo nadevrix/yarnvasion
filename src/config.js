@@ -19,7 +19,7 @@ export const BIOMES = {
 export const COLORS = ['#d8323a', '#ee7a26', '#f2bd2c', '#6fae35', '#1f8f74', '#2f9fd6', '#2f55b8', '#7a45b8', '#e0689c', '#2b2b33', '#f3eee2']
 export const SKINS = ['#f3c8a4', '#e0a67c', '#c08558', '#8f5a3a', '#5f3a27', '#f2d06a', '#e58a9a', '#8fbfe0']
 export const HAIRS = ['quiff', 'flat', 'bob', 'spikes', 'tail', 'long', 'afro', 'pigtails', 'buns', 'mohawk', 'bowl', 'ringlets', 'none']
-// Shoes are dealt, one colour each, so two people dressed the same can still be told apart. Whoever picks a colour in the menu keeps it.
+// Shoes come in one colour more than clothes: brown leather.
 export const SHOES = [...COLORS, '#8a5a34']
 export const HAIR_COLORS = ['#5a3420', '#1f1a1a', '#c98f3f', '#b5482a', '#9a9a9a', '#d85a94', '#3f7fc4']
 export const HATS = ['none', 'cap', 'beanie', 'cone', 'crown', 'spinner', 'bucket', 'box', 'bow']
