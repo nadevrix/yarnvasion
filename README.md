@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/logo.png" width="560" alt="YARNVASION"></h1>
+<h1 align="center"><img src="docs/logo.webp" width="560" alt="YARNVASION"></h1>
 
 <p align="center">
   <a href="https://nadevrix.itch.io/yarnvasion"><img src="https://img.shields.io/badge/play_free-itch.io-fa5c5c" alt="Play free on itch.io"></a>
