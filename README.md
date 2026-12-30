@@ -1,4 +1,11 @@
-# YARNVASION
+<h1 align="center"><img src="docs/logo.png" width="560" alt="YARNVASION"></h1>
+
+<p align="center">
+  <a href="https://nadevrix.itch.io/yarnvasion"><img src="https://img.shields.io/badge/play_free-itch.io-fa5c5c" alt="Play free on itch.io"></a>
+  <a href="https://youtu.be/K6c0LMIa_-o"><img src="https://img.shields.io/badge/trailer-YouTube-d62f2f" alt="Trailer on YouTube"></a>
+  <a href="#how-to-play"><img src="https://img.shields.io/badge/online-up_to_12_players-2e8b57" alt="Online, up to 12 players"></a>
+  <a href="https://threejs.org"><img src="https://img.shields.io/badge/made_with-three.js-33658a" alt="Made with three.js"></a>
+</p>
 
 [![Two knitted aliens open a portal under a knitted boy](docs/cover.jpg)](https://nadevrix.itch.io/yarnvasion)
 
